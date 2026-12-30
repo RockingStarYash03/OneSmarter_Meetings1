@@ -39,7 +39,7 @@ button{border:0;background:linear-gradient(115deg,#bd2033,#981726);color:white;f
 </style></head><body><main class="layout">
 <section class="story" aria-label="OneSmarter Connect capabilities">
 <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><div>OneSmarter<em>.</em><small>CONNECT</small></div></div>
-<div><h1>Better work.<br><span>Together.</span></h1><p>One meeting workspace to plan your day, connect with your team and share ideas in real time.</p>
+<div><h1>Better work.<br> <span>Together.</span></h1><p>One meeting workspace to plan your day, connect with your team and share ideas in real time.</p>
 <div class="features"><div class="feature"><b>Video meetings</b><small>Camera, mic and direct WebRTC</small></div><div class="feature"><b>Meeting calendar</b><small>Schedule and invite your team</small></div><div class="feature"><b>Screen sharing</b><small>Present with fullscreen focus</small></div><div class="feature"><b>Local recording</b><small>Capture with participant consent</small></div></div></div>
 <div class="capacity"><div><strong>2</strong><span>Concurrent rooms</span></div><div><strong>4</strong><span>People per room</span></div><div><strong>8</strong><span>Total pilot seats</span></div></div>
 </section>

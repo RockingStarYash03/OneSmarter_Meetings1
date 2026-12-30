@@ -67,7 +67,7 @@ export function SettingsPage({ principal, health, mediaReady, logoutBusy, onLogo
       <section className="panel"><h2>Workspace readiness</h2>
         <dl><dt>Control plane</dt><dd>{health?.status === "ok" ? "Available" : "Unavailable"}</dd>
           <dt>Media engine</dt><dd>{mediaReady ? "Configured" : "Not configured"}</dd>
-          <dt>Room capacity target</dt><dd>2 concurrent rooms · 13 per room</dd>
+          <dt>Room capacity target</dt><dd>{health?.transport==="mesh"?"2 concurrent rooms · 4 per room (direct pilot)":"2 concurrent rooms · 13 per room"}</dd>
           <dt>Company sign-in</dt><dd>Identity provider configuration pending</dd></dl>
         <Notice>Capacity is a target enforced at the control plane, not a certified media performance result.</Notice>
       </section>

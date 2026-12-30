@@ -1,0 +1,14 @@
+.mesh-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#edf5ff;border:1px solid #c8ddf7;border-radius:12px;padding:14px 18px;color:#174e80}
+.mesh-banner span{display:block;margin-top:4px;font-size:12px}
+.mesh-side{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.mesh-peer-list,.mesh-chat{display:flex;flex-direction:column;gap:9px;overflow:auto;max-height:420px}
+.mesh-chat>div{border:1px solid var(--border);border-radius:10px;padding:9px;overflow-wrap:anywhere}
+.mesh-chat p{white-space:pre-wrap;margin:5px 0 0}
+.mesh-side form{display:grid;gap:10px;margin-top:auto}
+.mesh-side input{width:100%;margin-top:5px}
+.mesh-wait-tile .live-avatar-stage svg{color:#6283b0;margin-bottom:10px}
+.mesh-workspace .live-gallery[data-size="1"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mesh-workspace .live-stage:fullscreen{background:#101724;padding:16px;display:flex;flex-direction:column;justify-content:center}
+.mesh-workspace .live-stage:fullscreen .presentation-tile{flex:1;min-height:0}
+.mesh-workspace .live-stage:fullscreen .live-gallery{max-height:22vh}
+@media(max-width:640px){.mesh-banner{align-items:flex-start;flex-direction:column}.mesh-workspace .live-gallery[data-size="1"]{grid-template-columns:1fr}.mesh-side{width:100%}}

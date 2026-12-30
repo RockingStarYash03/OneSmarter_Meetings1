@@ -12,6 +12,8 @@ interface Props {
   onMonth: (month: string) => void; onDay: (key: string) => void;
   onNavigate: (page: Page) => void; onMeeting: (meeting: Meeting) => void;
   onSchedule: (() => void) | undefined;
+  onInstant?: (()=>void) | undefined;
+  instantBusy?: boolean;
 }
 
 const deviceTools = [
@@ -39,7 +41,8 @@ export function Overview(p: Props) {
         <h2 id="overview-hero">Make every<br/> meeting count.</h2>
         <p>Plan the day, bring your team together and join your next conversation with confidence.</p>
         <div className="row wrap">
-          {p.onSchedule && <button className="button hero-button" onClick={p.onSchedule}><CalendarPlus size={18}/>Schedule a meeting <ArrowRight size={17}/></button>}
+          {p.onInstant && <button className="button hero-button" disabled={p.instantBusy} onClick={p.onInstant}><Video size={18}/>{p.instantBusy?"Starting…":"Start instant meeting"}</button>}
+          {p.onSchedule && <button className={"button "+(p.onInstant?"hero-secondary":"hero-button")} onClick={p.onSchedule}><CalendarPlus size={18}/>Schedule a meeting <ArrowRight size={17}/></button>}
           <button className="button hero-secondary" onClick={() => p.onNavigate("devices")}><Headphones size={18}/>Check devices</button>
         </div>
       </div>

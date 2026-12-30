@@ -35,6 +35,12 @@ try{
     try{await page.getByRole("heading",{name:/Hello,/}).waitFor({timeout:10000});}catch(e){console.error("Login failed",role,page.url(),(await page.locator("body").innerText()).slice(0,1200));throw e;}return page;
   }
   const host=await login("host"),guest=await login("employee");
+  await host.getByLabel("Meeting invitation",{exact:true}).fill("https://example.test/__demo?meeting=wrong");
+  await host.getByRole("button",{name:"Open meeting",exact:true}).click();
+  await host.getByText("Use an invitation from this OneSmarter workspace.",{exact:true}).waitFor();
+  await host.getByLabel("Meeting invitation",{exact:true}).fill("");
+  assert.ok(await host.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+
   await guest.getByRole("button",{name:/Demo room 1/}).click();
   await guest.getByRole("button",{name:"Request to join waiting room"}).click();
   await host.getByRole("button",{name:"Start instant meeting"}).click();
@@ -84,6 +90,45 @@ try{
   await host.getByRole("button",{name:"Stop sharing",exact:true}).click();
   await guest.waitForFunction(()=>!document.querySelector(".presentation-video"),{}, {timeout:10000});
   console.log("PASS: shared synthetic screen transmitted, focused, fullscreen, removed");
+  // New collaboration and device controls. Preserve the six-link topology.
+  await guest.getByRole("button",{name:"Raise hand",exact:true}).click();
+  await host.getByRole("heading",{name:/Raised hands/}).waitFor({timeout:10000});
+  await guest.getByRole("button",{name:"Lower hand",exact:true}).click();
+  await guest.getByRole("button",{name:"Chat",exact:true}).click();
+  await guest.getByLabel("Message",{exact:true}).fill("Synthetic meeting collaboration test");
+  await guest.getByRole("button",{name:"Send",exact:true}).click();
+  await host.getByRole("button",{name:"Chat",exact:true}).click();
+  await host.getByText("Synthetic meeting collaboration test",{exact:true}).waitFor({timeout:12000});
+  await guest.getByRole("button",{name:"React",exact:true}).click();
+  await guest.getByRole("button",{name:"Applause",exact:true}).click();
+  await host.getByLabel("Recent reactions").waitFor({timeout:12000});
+  await guest.getByRole("button",{name:"Pin Demo Host",exact:true}).click();
+  await guest.getByRole("heading",{name:"Focused participant"}).waitFor();
+  await guest.getByRole("button",{name:"Gallery view"}).click();
+  await guest.locator('input[aria-label="Speaker volume"]').fill("35");
+  assert.ok(await guest.evaluate(()=>[...document.querySelectorAll("[data-mesh-audio]")].every(a=>a.volume===0.35)));
+  await guest.getByRole("button",{name:"Details",exact:true}).click();
+  await guest.getByRole("heading",{name:"Connection details"}).waitFor();
+  console.log("PASS: chat, hand raise, reaction, participant pin, local volume, connection details");
+  // Existing consent protocol is now available to the direct-call room.
+  await host.getByRole("button",{name:"Recording",exact:true}).click();
+  await host.getByRole("button",{name:"Request recording consent"}).click();
+  for(const p of [guest,...extra]){await p.getByRole("button",{name:"Review consent",exact:true}).click();}
+  const begin=host.getByRole("button",{name:"Choose source & start recording",exact:true});
+  await begin.waitFor({timeout:12000});assert.equal(await begin.isEnabled(),false);
+  for(const p of [host,guest,...extra])await p.getByRole("button",{name:"I agree to this recording",exact:true}).click();
+  await host.waitForFunction(()=>Array.from(document.querySelectorAll("button")).some(b=>b.textContent.includes("Choose source & start recording")&&!b.disabled),{}, {timeout:15000});
+  await begin.click();
+  await host.getByText("Recording locally",{exact:true}).waitFor({timeout:20000});
+  await guest.getByText("Host recording reported",{exact:true}).waitFor({timeout:15000});
+  await new Promise(r=>setTimeout(r,1500));
+  await guest.getByRole("button",{name:"Withdraw consent",exact:true}).click();
+  await host.getByRole("link",{name:"Download recording",exact:true}).waitFor({timeout:25000});
+  const download=await host.getByRole("link",{name:"Download recording",exact:true}).getAttribute("href");
+  assert.ok(download.startsWith("blob:"));
+  await host.getByRole("button",{name:"Discard local recording",exact:true}).click();
+  console.log("PASS: all four seats consent; local browser recording starts, withdrawal stops capture, downloadable memory Blob produced");
+  await host.getByRole("button",{name:"People",exact:true}).click();
   await host.getByRole("button",{name:"End for all",exact:true}).click();
   await host.getByRole("button",{name:"Confirm end for all",exact:true}).click();
   await guest.getByRole("heading",{name:"Connection unavailable"}).waitFor({timeout:20000});

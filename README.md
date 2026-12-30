@@ -13,9 +13,11 @@ SILVERLINE · Engineering preview · v0.6.0
 
 </div>
 
+> **[Open the hosted OneSmarter Connect preview](https://onesmarter-connect-demo.onrender.com/__demo)** — this is the meeting application, not the GitHub code listing. A private preview access code is required. Use synthetic identities only; no confidential company calls.
+
 An original meeting platform designed for OneSmarter's internal teams, built around a modular control plane and an independently deployable, open-source media plane. The product goal is reliable scheduled and on-demand collaboration without compulsory paid conferencing SaaS.
 
-> **Release status:** Local engineering preview, not a production-certified conferencing service. The real SFU test must pass on a normal network-capable host before live usage. No company data is required for the demo. The repository must not contain live credentials or employee records.
+> **Release status:** Hosted direct-call pilot and local engineering preview, not a production-certified conferencing service. The real SFU test must pass on a normal network-capable host before live usage. No company data is required for the demo. The repository must not contain live credentials or employee records.
 
 ## Table of contents
 

@@ -34,7 +34,40 @@ try{
     await page.getByLabel("Demo role").selectOption(role);await page.getByLabel("Preview access code").fill(code);await page.getByRole("button",{name:"Open workspace"}).click();
     try{await page.getByRole("heading",{name:/Hello,/}).waitFor({timeout:10000});}catch(e){console.error("Login failed",role,page.url(),(await page.locator("body").innerText()).slice(0,1200));throw e;}return page;
   }
+  // Public entry errors should be recoverable and never fall through to real-email login.
+  const entryContext=await browser.newContext({ignoreHTTPSErrors:true});
+  const entryPage=await entryContext.newPage();
+  await entryPage.goto(origin+"/");
+  await entryPage.getByRole("heading",{name:"Welcome to Connect"}).waitFor();
+  assert.ok(entryPage.url().endsWith("/__demo"));
+  for(const width of [320,390,768,1440]){
+    await entryPage.setViewportSize({width,height:900});
+    assert.ok(await entryPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Preview entry overflow at "+width);
+    if(process.env.OS_CAPTURE_DIR&&[390,1440].includes(width))await entryPage.screenshot({path:join(process.env.OS_CAPTURE_DIR,"os-entry-"+width+".png"),fullPage:true});
+  }
+  await entryPage.getByLabel("Demo role").selectOption("guest2");
+  await entryPage.getByLabel("Preview access code").fill("f".repeat(40));
+  const rejected=entryPage.waitForResponse(r=>r.url().endsWith("/__demo")&&r.request().method()==="POST");
+  await entryPage.getByRole("button",{name:"Open workspace"}).click();
+  assert.equal((await rejected).status(),403);
+  await entryPage.getByRole("alert").waitFor();
+  assert.equal(await entryPage.getByLabel("Demo role").inputValue(),"guest2");
+  assert.equal(await entryPage.getByLabel("Preview access code").inputValue(),"");
+  await entryContext.addCookies([{name:"__Host-onesmarter_session",value:"f".repeat(64),url:origin,secure:true,httpOnly:true,sameSite:"Strict"}]);
+  await entryPage.goto(origin+"/");
+  await entryPage.getByText("Your previous preview session has expired.",{exact:false}).waitFor();
+  assert.ok(!(await entryContext.cookies()).some(c=>c.name==="__Host-onesmarter_session"));
+  await entryContext.close();
+  console.log("PASS: responsive preview entry, styled invalid-code recovery and stale-session redirect");
   const host=await login("host"),guest=await login("employee");
+  if(process.env.OS_CAPTURE_DIR){
+    for(const width of [390,1440]){
+      await host.setViewportSize({width,height:900});
+      await host.getByRole("heading",{name:/Upcoming meetings/}).waitFor();
+      assert.ok(await host.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Dashboard overflow at "+width);
+      await host.screenshot({path:join(process.env.OS_CAPTURE_DIR,"os-dashboard-"+width+".png"),fullPage:true});
+    }
+  }
   await host.getByLabel("Meeting invitation",{exact:true}).fill("https://example.test/__demo?meeting=wrong");
   await host.getByRole("button",{name:"Open meeting",exact:true}).click();
   await host.getByText("Use an invitation from this OneSmarter workspace.",{exact:true}).waitFor();
@@ -49,6 +82,13 @@ try{
   await guest.getByRole("button",{name:"Enter meeting"}).click();
   for(const p of [host,guest])await p.getByText("1 direct links",{exact:true}).waitFor({timeout:45000});
   console.log("PASS: real browser peer connections established");
+  if(process.env.OS_CAPTURE_DIR){
+    for(const width of [390,1440]){
+      await host.setViewportSize({width,height:900});
+      assert.ok(await host.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Room overflow at "+width);
+      await host.screenshot({path:join(process.env.OS_CAPTURE_DIR,"os-room-"+width+".png"),fullPage:true});
+    }
+  }
   const extra=[];
   for(const role of ["guest2","guest3"]){
     const p=await login(role);await p.getByRole("button",{name:/Demo room 1/}).click();
@@ -134,6 +174,12 @@ try{
   await guest.getByRole("heading",{name:"Connection unavailable"}).waitFor({timeout:20000});
   await host2.getByText("1 direct links",{exact:true}).waitFor({timeout:10000});
   console.log("PASS: end for all closes peer connection without stopping other room");
+  await host.getByRole("heading",{name:/Hello,/}).waitFor({timeout:12000});
+  await host.locator(".account summary").click();
+  await host.getByRole("button",{name:"Sign out",exact:true}).click();
+  await host.getByRole("heading",{name:"Welcome to Connect"}).waitFor({timeout:12000});
+  assert.ok(host.url().endsWith("/__demo"));
+  console.log("PASS: signing out returns to preview access, not company email login");
 }finally{
   await browser?.close();demo.kill("SIGTERM");await stopped;tls.closeAllConnections();await new Promise(r=>tls.close(r));await rm(dir,{recursive:true,force:true});
 }

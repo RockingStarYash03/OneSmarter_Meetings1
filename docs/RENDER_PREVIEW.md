@@ -58,3 +58,13 @@ see a microphone level and inspect measured connection RTT and incoming packet l
 Guest links and manually entered codes are restricted to this workspace; invited membership
 and host admission are still verified by the API. Production Google OAuth/SSO requires
 separate company-approved configuration; the preview code is not company authentication.
+
+## Access and session recovery
+
+Use the [hosted preview](https://onesmarter-connect-demo.onrender.com/__demo)
+rather than the GitHub branch URL. An invalid preview code displays a retry
+form; an expired or revoked session redirects back to the access-code form.
+Sign-out returns through the entry gate. Access remains restricted by the
+same digest, role allowlist, origin checks, and attempt limit. An invited
+meeting code is retained on a rejected submission. No real company login
+credentials should be entered in the demo.

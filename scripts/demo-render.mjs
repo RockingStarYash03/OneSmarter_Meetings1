@@ -7,6 +7,7 @@ import { temporaryPostgres } from "../tests/helpers/temporary-postgres.mjs";
 import { migrate } from "../dist/packages/persistence/src/database.js";
 import { tokenDigest } from "../dist/packages/auth/src/identity.js";
 import { Scheduler } from "../dist/packages/scheduling/src/scheduler.js";
+import { MeshProvider } from "../dist/packages/media/src/mesh.js";
 import { createApi } from "../dist/apps/api/src/app.js";
 
 const origin = process.env.RENDER_EXTERNAL_URL;
@@ -18,7 +19,8 @@ if (process.env.DATABASE_URL || !origin || new URL(origin).origin !== origin ||
   throw new Error("Synthetic preview requires exact HTTPS origin, access digest, no external DB, and valid PORT");
 }
 const org = "onesmarter_demo";
-const roles = { host: "demo_host", employee: "demo_employee" };
+const roles = { host: "demo_host", host2: "demo_host_2", employee: "demo_employee", guest2: "demo_guest_2", guest3: "demo_guest_3", guest4: "demo_guest_4", guest5: "demo_guest_5", guest6: "demo_guest_6" };
+const validMeeting = value => typeof value === "string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
 const sessionAgeSeconds = 7200;
 const entry = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -28,10 +30,10 @@ main{width:min(100%,500px);background:white;border:1px solid #dbe3ed;border-radi
 .brand{font-size:18px;font-weight:750;color:#20609c}h1{font-size:30px;margin:24px 0 12px;letter-spacing:-1px}p{line-height:1.6;color:#52647a}
 label{display:block;font-size:14px;font-weight:650;margin-top:20px}select,input,button{width:100%;border:1px solid #ccd7e5;border-radius:10px;padding:13px;font:inherit;margin-top:8px;background:#fff;color:#112540}
 button{margin-top:24px;background:#145b9a;color:white;font-weight:700;cursor:pointer}.notice{margin-top:20px;background:#f0f4f8;border-radius:10px;padding:12px;font-size:14px}
-</style></head><body><main><div class="brand">OneSmarter Connect</div><h1>Welcome to the workspace</h1><p>Explore scheduling, invitations and the waiting room with synthetic demo identities.</p>
-<form method="post" action="/__demo"><label for="role">Demo role</label><select id="role" name="role"><option value="host">Host</option><option value="employee">Employee</option></select>
-<label for="code">Preview access code</label><input id="code" name="code" type="password" required minlength="32" maxlength="64" autocomplete="off"><button>Open workspace</button></form>
-<p class="notice">Demo only. No video or audio server is connected. Data resets when this instance restarts. Never enter real employee credentials or confidential information.</p></main></body></html>`;
+</style></head><body><main><div class="brand">OneSmarter Connect</div><h1>Welcome to the workspace</h1><p>Try direct video calls, screen sharing, scheduling and invitations with synthetic demo identities.</p>
+<form method="post" action="/__demo"><label for="role">Demo role</label><select id="role" name="role"><option value="host">Host 1</option><option value="employee">Employee 1</option><option value="guest2">Employee 2</option><option value="guest3">Employee 3</option><option value="host2">Host 2</option><option value="guest4">Employee 4</option><option value="guest5">Employee 5</option><option value="guest6">Employee 6</option></select>
+<label for="code">Preview access code</label><input id="code" name="code" type="password" required minlength="32" maxlength="64" autocomplete="off"><!--MEETING--><button>Open workspace</button></form>
+<p class="notice">Demo only. Direct WebRTC: 2 rooms, 4 people per room. Some networks may need a TURN relay; no relay is configured. Never enter real credentials or confidential information. Data resets on restart.</p></main></body></html>`;
 let db, pool, app, server, stopping = false, attemptCount = 0, attemptWindow = 0;
 async function stop() {
   if (stopping) return;
@@ -53,7 +55,7 @@ async function issueSession(id) {
 function secured(res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Referrer-Policy", "same-origin");
   res.setHeader("X-Robots-Tag", "noindex, nofollow");
   res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
 }
@@ -62,18 +64,19 @@ try {
   pool = trackedPool({ ...db.options, max: 6 });
   await migrate(pool);
   await pool.query("INSERT INTO organizations(id,email_login_enabled) VALUES($1,false)", [org]);
-  for (const [id,role] of [[roles.host,"host"],[roles.employee,"employee"],["demo_colleague","employee"]]) {
+  for (const [key,id] of Object.entries(roles)) {
+    const role=key.startsWith("host")?"host":"employee";
     await pool.query("INSERT INTO employees(organization_id,employee_id,email,role) VALUES($1,$2,$3,$4)", [org,id,id+"@example.test",role]);
   }
-  const seedToken = await issueSession(roles.host);
-  const scheduler = new Scheduler(pool);
-  for (const [title,minutes,duration] of [["Product & engineering sync",10,30],["Client delivery review",120,45],["Weekly team planning",1440,60]]) {
-    const d = new Date(Date.now()+minutes*60000);
-    const result = await scheduler.create(seedToken,{title,localStart:d.toISOString().slice(0,16),timezone:"UTC",durationMinutes:duration,recurrence:{frequency:"once",interval:1,count:1}});
-    await scheduler.invite(seedToken,result.occurrences[0].id,roles.employee);
+  const scheduler = new Scheduler(pool,4);
+  for (const [host,guests,title] of [[roles.host,[roles.employee,roles.guest2,roles.guest3],"Demo room 1"],[roles.host2,[roles.guest4,roles.guest5,roles.guest6],"Demo room 2"]]) {
+    const seedToken = await issueSession(host);
+    const d = new Date(Date.now()+120000);
+    const result = await scheduler.create(seedToken,{title,localStart:d.toISOString().slice(0,16),timezone:"UTC",durationMinutes:60,recurrence:{frequency:"once",interval:1,count:1}});
+    for(const employee of guests)await scheduler.invite(seedToken,result.occurrences[0].id,employee);
+    await pool.query("DELETE FROM sessions WHERE token_digest=$1",[tokenDigest(seedToken)]);
   }
-  await pool.query("DELETE FROM sessions WHERE token_digest=$1",[tokenDigest(seedToken)]);
-  app = await createApi({ pool, origin, webRoot: fileURLToPath(new URL("../dist/web",import.meta.url)) });
+  app = await createApi({ pool, origin, webRoot: fileURLToPath(new URL("../dist/web",import.meta.url)), mediaProvider:new MeshProvider(origin.replace(/^https:/,"wss:")) });
   await app.listen(0,"127.0.0.1");
   const upstream = new URL(await app.getUrl());
   server = http.createServer(async (req,res) => {
@@ -86,7 +89,7 @@ try {
       const path = req.url?.split("?")[0];
       if (path === "/__demo") {
         secured(res);
-        if (req.method === "GET") { res.setHeader("Content-Type","text/html; charset=utf-8"); res.end(entry); return; }
+        if (req.method === "GET") { res.setHeader("Content-Type","text/html; charset=utf-8"); const meeting=new URL(req.url,origin).searchParams.get("meeting"); res.end(entry.replace("<!--MEETING-->",validMeeting(meeting)?'<input type="hidden" name="meeting" value="'+meeting+'">':"")); return; }
         if (req.method !== "POST" || req.headers.origin !== origin ||
             req.headers["content-type"]?.split(";")[0] !== "application/x-www-form-urlencoded") {
           res.writeHead(403).end("Forbidden"); return;
@@ -106,7 +109,7 @@ try {
         }
         const token = await issueSession(roles[role]);
         res.setHeader("Set-Cookie", "__Host-onesmarter_session="+token+"; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age="+sessionAgeSeconds);
-        res.writeHead(303,{Location:"/"}).end();
+        const meeting=fields.get("meeting");res.writeHead(303,{Location:validMeeting(meeting)?"/#meeting="+meeting:"/"}).end();
         return;
       }
       if (path === "/" && req.method === "GET" && !/(?:^|;\s*)__Host-onesmarter_session=[a-f0-9]{64}(?:;|$)/.test(req.headers.cookie??"")) {
@@ -126,7 +129,7 @@ try {
   server.requestTimeout=15000;
   server.headersTimeout=10000;
   await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(port,"0.0.0.0",resolve);});
-  console.log("Synthetic scheduling preview ready. Media disabled.");
+  console.log("Synthetic meeting preview ready. Direct WebRTC, two 4-person rooms.");
   process.once("SIGTERM",()=>void stop());
   process.once("SIGINT",()=>void stop());
 } catch (error) {

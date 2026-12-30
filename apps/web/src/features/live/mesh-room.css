@@ -55,3 +55,34 @@
 .mesh-meter progress::-webkit-progress-bar{background:#dce4ef;border-radius:8px}
 .mesh-meter progress::-webkit-progress-value{background:#188567;border-radius:8px}
 @media(max-width:760px){.mesh-workspace .live-people{max-height:none;overflow:visible}.mesh-workspace .live-waiting select{flex:1;min-width:120px}}
+
+/* Refined call console: distinct media canvas, compact invitation strip, quiet controls. */
+.mesh-workspace{background:radial-gradient(ellipse at 100% 0,#dfe7f3,transparent 42%),#edf1f6}
+.mesh-workspace .live-header{min-height:68px}
+.mesh-workspace .live-stage-panel,.mesh-workspace .live-people,.mesh-side{border-color:#d7e0eb;border-radius:16px;box-shadow:0 4px 18px #24364d0b}
+.mesh-workspace .mesh-banner{border-radius:13px;padding:10px 14px;background:#fff;border-color:#d7e0eb;box-shadow:none}
+.mesh-banner-icon{background:#f9e8eb;color:#a91c30;width:38px;height:38px}
+.mesh-workspace .live-stage-top{padding:12px 16px}
+.mesh-workspace .live-stage{background:linear-gradient(140deg,#e2e9f3,#f1f4f9);padding:12px}
+.mesh-workspace .live-tile{background:radial-gradient(ellipse at 48% 36%,#405b7a,#23364e 72%,#1b2b40);border-color:#536a86;border-radius:13px}
+.mesh-workspace .live-avatar{background:linear-gradient(145deg,#f3e8ed,#d2b2c0);color:#572c43;box-shadow:0 0 0 8px #ffffff12,0 14px 30px #14213450}
+.mesh-workspace .mesh-wait-tile{background:linear-gradient(135deg,#fff,#f0f4fa);border:1px dashed #a5b4c9}
+.mesh-workspace .mesh-pinned{border:2px solid #e9b45d}
+.mesh-workspace .live-dock{background:#fff;padding:10px 14px 13px}
+.mesh-workspace .live-controls{gap:6px}
+.mesh-workspace .live-control{min-width:63px;min-height:61px;background:#f7f9fc;border-color:#dfe5ef;border-radius:10px}
+.mesh-workspace .live-control.selected{background:#f8e7e9;color:#981726;border-color:#f0c7cf}
+.mesh-workspace .live-control.off{background:#fff0f1;color:#a31d30;border-color:#f2d7dd}
+.mesh-workspace .live-control.leave{background:#b91c2c;color:white;border-color:#981726}
+.mesh-workspace .live-control.recording-live{background:#fce8ea;color:#a31d30;border-color:#efbec5}
+.mesh-workspace .live-control:not(:disabled):hover{box-shadow:0 3px 10px #22364d15;filter:brightness(.98)}
+.mesh-workspace .live-connection{border-radius:8px}
+.mesh-workspace .live-stage:fullscreen{background:#101b2b}
+.mesh-workspace .live-header .mesh-title{min-width:0}
+@media(max-width:760px){.mesh-workspace .live-control{min-width:52px;min-height:54px}.mesh-workspace .live-dock{padding:8px}.mesh-workspace .mesh-banner{padding:10px}.mesh-workspace .live-stage{padding:8px}}
+@media(max-width:480px){
+  .mesh-workspace .live-tile .live-tile-name{bottom:46px;max-width:calc(100% - 18px)}
+  .mesh-workspace .live-tile .quality-pill{top:37px;right:8px;max-width:calc(100% - 16px);font-size:10px}
+  .mesh-workspace .mesh-role{max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mesh-workspace .mesh-tile-tools{bottom:8px;right:8px}
+}

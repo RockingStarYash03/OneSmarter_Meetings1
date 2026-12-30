@@ -298,3 +298,33 @@
 .account[open] summary { background: var(--canvas); }
 .sidebar-bottom { padding-top: 18px; }
 .content:focus { outline: none; }
+
+/* Silverline workspace: charcoal rail, precise navigation and luminous surfaces. */
+.workspace { background: radial-gradient(ellipse at 100% 0,#e5ebf4 0%,transparent 43%),var(--canvas); }
+.sidebar {
+  background:linear-gradient(166deg,#182538 0%,#202e44 65%,#182438 100%);
+  color:#f2f5fa;border-right:0;padding-top:26px;
+}
+.sidebar .brand strong{color:white}
+.sidebar .brand strong span{color:#ff8491}
+.sidebar .brand small{color:#aebdd2}
+.sidebar .brand-mark{box-shadow:0 6px 14px #0c152866}
+.sidebar .organization{background:#ffffff09;border-color:#ffffff1a}
+.sidebar .organization span,.sidebar .organization>svg{color:#b3c0d3}
+.sidebar .org-icon{background:#fce8ea;color:#981726}
+.sidebar .nav-label{color:#a4b3ca}
+.sidebar .nav-item{color:#d5deed;border-radius:9px;min-height:47px}
+.sidebar .nav-item:hover{background:#ffffff10;color:white}
+.sidebar .nav-item.active{background:#ffffff15;color:#fff}
+.sidebar .nav-item.active svg{color:#ffa5af}
+.sidebar .nav-item.active i{background:#f47b88;height:26px}
+.sidebar .sidebar-status{background:#ffffff09;border-color:#ffffff1c}
+.sidebar .sidebar-status p,.sidebar .side-footer{color:#aebdd2}
+.sidebar .sidebar-status .link{color:#ffb2ba}
+.sidebar .dot.online{box-shadow:0 0 0 3px #48b58b25}
+.sidebar :focus-visible{outline-color:#f7b3bc}
+.topbar{height:69px;background:#ffffffef;backdrop-filter:blur(12px)}
+.preview-indicator{font-size:11px;font-weight:720;letter-spacing:.2px;background:#f8e9ec;border:1px solid #f3d4d9;color:#981726;padding:5px 9px;border-radius:7px}
+.page-heading h1{font-weight:760;letter-spacing:-1.3px}
+.workspace-footer{flex-wrap:wrap}
+@media(max-width:720px){.topbar{height:62px}.preview-indicator{font-size:10px;padding:5px 7px}.header-actions .refresh{display:none}}

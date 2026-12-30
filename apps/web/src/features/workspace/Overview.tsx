@@ -28,23 +28,23 @@ export function Overview(p: Props) {
   const today = dayKey(new Date());
   const todayMeetings = p.upcoming.filter(m => dayKey(new Date(m.startsAt)) === today);
   const next = p.upcoming[0];
-  const firstName = nameOf(p.principal.employeeId).split(" ")[0] ?? "there";
+  const displayName = nameOf(p.principal.employeeId);
   const metrics = [
     { icon: CalendarDays, label: "Today’s meetings", value: todayMeetings.length, description: "Scheduled for today", color: "red" },
     { icon: Clock3, label: "Upcoming", value: p.upcoming.length, description: "Over the next 60 days", color: "blue" },
     { icon: UsersRound, label: "Hosted by you", value: p.upcoming.filter(m => m.hostId === p.principal.employeeId).length, description: "Upcoming reservations", color: "green" },
   ];
   return <>
-    <PageHeading eyebrow={fullDate(new Date())} title={`Hello, ${firstName}.`}
-      description="Here’s what’s happening in your meeting workspace." onSchedule={p.onSchedule}/>
+    <PageHeading eyebrow={fullDate(new Date())} title={`Hello, ${displayName}.`}
+      description="Your meetings, invitations and team conversations in one place."/>
     <section className="hero" aria-labelledby="overview-hero">
       <div className="hero-copy">
-        <div className="hero-tag"><Video size={15}/> YOUR MEETING SPACE</div>
-        <h2 id="overview-hero">Make every<br/> meeting count.</h2>
-        <p>Plan the day, bring your team together and join your next conversation with confidence.</p>
+        <div className="hero-tag"><Video size={15}/> {p.mediaReady ? "MEETINGS READY" : "MEETING WORKSPACE"}</div>
+        <h2 id="overview-hero">Connect with<br/> your team.</h2>
+        <p>Start a conversation now, or schedule time for your team.</p>
         <div className="row wrap">
           {p.onInstant && <button className="button hero-button" disabled={p.instantBusy} onClick={p.onInstant}><Video size={18}/>{p.instantBusy?"Starting…":"Start instant meeting"}</button>}
-          {p.onSchedule && <button className={"button "+(p.onInstant?"hero-secondary":"hero-button")} onClick={p.onSchedule}><CalendarPlus size={18}/>Schedule a meeting <ArrowRight size={17}/></button>}
+          {p.onSchedule && <button className={"button "+(p.onInstant?"hero-secondary":"hero-button")} onClick={p.onSchedule}><CalendarPlus size={18}/>Schedule meeting <ArrowRight size={17}/></button>}
           <button className="button hero-secondary" onClick={() => p.onNavigate("devices")}><Headphones size={18}/>Check devices</button>
         </div>
       </div>
@@ -61,14 +61,15 @@ export function Overview(p: Props) {
         </>}
       </div>
     </section>
-    {p.meshPreview&&<JoinMeetingCard onMeeting={p.onMeeting} ready={!!p.mediaReady}/>}
     <div className="metrics">
       {metrics.map(metric => <section className="metric panel" key={metric.label}>
         <div className={"metric-icon " + metric.color}><metric.icon size={22}/></div>
         <div><p>{metric.label}</p><strong>{p.loading || p.error ? "—" : metric.value}</strong><small>{metric.description}</small></div>
       </section>)}
     </div>
-    <div className="dashboard-grid">
+    <div className="dashboard-grid overview-grid">
+      <div className="overview-agenda-stack">
+      {p.meshPreview&&<JoinMeetingCard onMeeting={p.onMeeting} ready={!!p.mediaReady}/>}
       <section className="panel agenda">
         <div className="section-title"><div><h2>Upcoming meetings</h2><p>Stay ahead of your schedule.</p></div>
           <button className="link" onClick={() => p.onNavigate("meetings")}>View all <ArrowUpRight size={15}/></button>
@@ -76,6 +77,7 @@ export function Overview(p: Props) {
         {p.loading ? <Loading/> : p.error ? <p className="muted">Unable to load meetings.</p> :
           <MeetingList meetings={p.upcoming.slice(0, 5)} principal={p.principal} onOpen={p.onMeeting}/>}
       </section>
+      </div>
       <section className="panel calendar-panel">
         <div className="section-title"><h2>Calendar</h2>
           <button className="link" onClick={() => p.onNavigate("calendar")}>Open <ArrowUpRight size={15}/></button>

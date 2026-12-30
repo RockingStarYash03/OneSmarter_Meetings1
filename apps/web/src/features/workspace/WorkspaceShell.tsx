@@ -80,7 +80,7 @@ export function WorkspaceShell({
       </div>
       <div className="organization">
         <div className="org-icon">OS</div>
-        <div><strong>{nameOf(principal.organizationId)}</strong><span>Company workspace</span></div>
+        <div><strong>{nameOf(principal.organizationId)}</strong><span>{health?.transport === "mesh" ? "Synthetic preview" : "Company workspace"}</span></div>
         <ShieldCheck size={17}/>
       </div>
       <p className="nav-label">WORKSPACE</p>
@@ -101,7 +101,7 @@ export function WorkspaceShell({
           <p>Media engine: {mediaReady ? "available" : health?.media === "unavailable" ? "unavailable" : "not configured"}</p>
           <button className="link" onClick={onRefresh}>Refresh status <RefreshCw size={13}/></button>
         </div>
-        <div className="side-footer">OneSmarter Connect <span>Silverline</span></div>
+        <div className="side-footer">OneSmarter Connect</div>
       </div>
     </aside>
     {mobile && <button className="overlay" aria-label="Dismiss navigation" tabIndex={-1} onClick={closeNavigation}/>}
@@ -114,6 +114,7 @@ export function WorkspaceShell({
         </div>
         <div className="header-actions">
           <div className="time-zone"><Globe size={16}/> IST · UTC+5:30</div>
+          {health?.transport === "mesh" && <span className="preview-indicator">Preview</span>}
           <button className="icon-button refresh" aria-label="Refresh workspace" title="Refresh workspace" onClick={onRefresh}><RefreshCw size={19}/></button>
           <details ref={profileRef} className="account">
             <summary><div className="avatar">{name.slice(0, 1)}</div>
@@ -131,7 +132,7 @@ export function WorkspaceShell({
         {children}
         <footer className="workspace-footer">
           <span>© {new Date().getFullYear()} OneSmarter Connect</span>
-          <span><ShieldCheck size={15}/> Private company workspace</span>
+          <span><ShieldCheck size={15}/> {health?.transport === "mesh" ? "Synthetic preview · Not for confidential meetings" : "Private company workspace"}</span>
         </footer>
       </div>
     </main>

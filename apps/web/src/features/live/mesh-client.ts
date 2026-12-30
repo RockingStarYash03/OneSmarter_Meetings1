@@ -2,8 +2,8 @@ import { api, errorMessage } from "../../api";
 import type { MeshExchange, MeshPeerInfo, MeshPayload, MeshMedia } from "../../api";
 
 export type MeshPeer = MeshPeerInfo & { connection: RTCPeerConnectionState; audio?: MediaStream; video?: MediaStream };
-export type MeshView = { ready:boolean; peers:MeshPeer[]; media:MeshMedia; localVideo:MediaStream|null; error:string; busy:boolean };
-export const initialMeshView:MeshView={ready:false,peers:[],media:{mic:false,video:"off"},localVideo:null,error:"",busy:false};
+export type MeshView = { ready:boolean; peers:MeshPeer[]; media:MeshMedia; localVideo:MediaStream|null; localAudio:MediaStream|null; error:string; busy:boolean };
+export const initialMeshView:MeshView={ready:false,peers:[],media:{mic:false,video:"off"},localVideo:null,localAudio:null,error:"",busy:false};
 type Link={info:MeshPeerInfo;pc:RTCPeerConnection;audioSender?:RTCRtpSender;videoSender?:RTCRtpSender;audio?:MediaStream;video?:MediaStream;ice:RTCIceCandidateInit[]};
 const uuid=()=>crypto.randomUUID().replaceAll("-","");
 const rtcConfig:RTCConfiguration={iceServers:[{urls:"stun:stun.l.google.com:19302"}],bundlePolicy:"max-bundle"};
@@ -14,13 +14,13 @@ export class MeshClient {
   private outgoing:MeshExchange["outgoing"]=[]; private disposed=false;
   private controller=new AbortController(); private timer:ReturnType<typeof setTimeout>|undefined;
   private view:MeshView={...initialMeshView};
-  private audio:MediaStreamTrack|null=null;private video:MediaStreamTrack|null=null;
+  private audio:MediaStreamTrack|null=null;private audioStream:MediaStream|null=null;private video:MediaStreamTrack|null=null;
   private videoMode:MeshMedia["video"]="off";private busy=false;private captureGeneration=0;
   private serial=Promise.resolve();
-  constructor(private meeting:string,private notify:(view:MeshView)=>void){}
+  constructor(private meeting:string,private notify:(view:MeshView)=>void,private membershipChanged:()=>void=()=>{}){}
   private update(partial:Partial<MeshView>={}){
     if(this.disposed)return;
-    this.view={...this.view,...partial,media:{mic:!!this.audio,video:this.videoMode},peers:[...this.links.values()].map(p=>({...p.info,connection:p.pc.connectionState,...(p.audio?{audio:p.audio}:{}),...(p.video?{video:p.video}:{})})),busy:this.busy};
+    this.view={...this.view,...partial,localAudio:this.audioStream,media:{mic:!!this.audio,video:this.videoMode},peers:[...this.links.values()].map(p=>({...p.info,connection:p.pc.connectionState,...(p.audio?{audio:p.audio}:{}),...(p.video?{video:p.video}:{})})),busy:this.busy};
     this.notify(this.view);
   }
   private active(link:Link){return !this.disposed&&this.links.get(link.info.id)===link;}
@@ -53,10 +53,11 @@ export class MeshClient {
   private async reconcile(incoming:MeshPeerInfo[]){
     const set=new Set(incoming.map(p=>p.id));
     const newPeers=incoming.filter(p=>!this.links.has(p.id));
+    if(newPeers.length||[...this.links.keys()].some(id=>!set.has(id)))this.membershipChanged();
     // Never silently extend active capture to newly admitted participants.
     if(newPeers.length&&this.links.size)this.captureGeneration++;
     if(newPeers.length&&this.links.size&&(this.audio||this.video)){
-      this.audio?.stop();this.video?.stop();this.audio=null;this.video=null;this.videoMode="off";
+      this.audio?.stop();this.video?.stop();this.audio=null;this.audioStream=null;this.video=null;this.videoMode="off";
       await this.syncAll();this.update({localVideo:null,error:"A participant joined. Turn on media again when ready."});
     }
     for(const [id,link] of this.links)if(!set.has(id)){link.pc.close();this.links.delete(id);this.outgoing=this.outgoing.filter(m=>m.target!==id);}
@@ -123,16 +124,16 @@ export class MeshClient {
     if(this.busy||this.disposed||!this.view.ready)return;
     this.busy=true;this.update({error:""});
     try{await operation();await this.syncAll();}
-    catch(e){this.audio?.stop();this.video?.stop();this.audio=null;this.video=null;this.videoMode="off";await this.syncAll().catch(()=>{});this.update({error:errorMessage(e),localVideo:null});}
+    catch(e){this.audio?.stop();this.video?.stop();this.audio=null;this.audioStream=null;this.video=null;this.videoMode="off";await this.syncAll().catch(()=>{});this.update({error:errorMessage(e),localVideo:null});}
     finally{this.busy=false;this.update();}
   }
   async toggleMic(){return this.device(async()=>{
-    if(this.audio){this.audio.stop();this.audio=null;return;}
+    if(this.audio){this.audio.stop();this.audio=null;this.audioStream=null;return;}
     const generation=this.captureGeneration;
     const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
     if(this.disposed||generation!==this.captureGeneration){stream.getTracks().forEach(t=>t.stop());return;}
-    this.audio=stream.getAudioTracks()[0]??null;
-    const track=this.audio;if(track)track.onended=()=>{if(this.audio===track){this.audio=null;void this.syncAll().catch(()=>{});this.update();}};
+    this.audio=stream.getAudioTracks()[0]??null;this.audioStream=this.audio?new MediaStream([this.audio]):null;
+    const track=this.audio;if(track)track.onended=()=>{if(this.audio===track){this.audio=null;this.audioStream=null;void this.syncAll().catch(()=>{});this.update();}};
   });}
   private async selectVideo(mode:"camera"|"screen"){return this.device(async()=>{
     if(this.videoMode===mode){this.video?.stop();this.video=null;this.videoMode="off";this.update({localVideo:null});return;}
@@ -146,11 +147,24 @@ export class MeshClient {
   });}
   toggleCamera(){return this.selectVideo("camera");}
   toggleScreen(){return this.selectVideo("screen");}
+  async diagnostics(){
+    const rows=await Promise.all([...this.links.values()].map(async link=>{
+      const stats=await link.pc.getStats();let rtt:number|null=null,loss:number|null=null;
+      let lost=0,received=0;
+      stats.forEach(report=>{
+        if(report.type==="candidate-pair"&&report.state==="succeeded"&&report.nominated&&typeof report.currentRoundTripTime==="number")rtt=Math.round(report.currentRoundTripTime*1000);
+        if(report.type==="inbound-rtp"&&typeof report.packetsReceived==="number"){received+=report.packetsReceived;lost+=Math.max(0,report.packetsLost||0);}
+      });
+      if(received+lost>0)loss=Math.round(1000*lost/(received+lost))/10;
+      return {id:link.info.id,employeeId:link.info.employeeId,state:link.pc.connectionState,rtt,loss};
+    }));
+    return rows;
+  }
   private fail(message:string){this.update({ready:false,error:message,localVideo:null});this.dispose();this.notify({...initialMeshView,error:message});}
   dispose(){
     if(this.disposed)return;
     this.disposed=true;this.controller.abort();if(this.timer)clearTimeout(this.timer);
-    this.audio?.stop();this.video?.stop();this.audio=null;this.video=null;
+    this.audio?.stop();this.video?.stop();this.audio=null;this.audioStream=null;this.video=null;
     for(const p of this.links.values())p.pc.close();this.links.clear();this.outgoing=[];
     void api.meshLeave(this.meeting,this.id).catch(()=>{});
   }

@@ -162,13 +162,13 @@ class ApiController {
   @Post("occurrences/:id/collaboration/reaction") @HttpCode(200)
   reaction(@Req() req:Request,@Param("id") occurrenceId:string,@Body() raw:unknown){const b=parse(reactionDto,raw);return this.services.collaboration.react(readSession(req),parse(id,occurrenceId),b.emoji);}
   @Post("occurrences/:id/collaboration/recording/request") @HttpCode(200)
-  recordRequest(@Req() req:Request,@Param("id") occurrenceId:string,@Body() raw:unknown){if(this.services.mesh)reject("MEDIA_NOT_CONFIGURED");parse(emptyDto,raw);return this.services.collaboration.recordingRequest(readSession(req),parse(id,occurrenceId));}
+  recordRequest(@Req() req:Request,@Param("id") occurrenceId:string,@Body() raw:unknown){parse(emptyDto,raw);return this.services.collaboration.recordingRequest(readSession(req),parse(id,occurrenceId));}
   @Post("occurrences/:id/collaboration/recording/consent") @HttpCode(200)
-  recordConsent(@Req() req:Request,@Param("id") occurrenceId:string,@Body() raw:unknown){if(this.services.mesh)reject("MEDIA_NOT_CONFIGURED");const b=parse(consentDto,raw);return this.services.collaboration.recordingConsent(readSession(req),parse(id,occurrenceId),b.consent,b.requestId);}
+  recordConsent(@Req() req:Request,@Param("id") occurrenceId:string,@Body() raw:unknown){const b=parse(consentDto,raw);return this.services.collaboration.recordingConsent(readSession(req),parse(id,occurrenceId),b.consent,b.requestId);}
   @Post("occurrences/:id/collaboration/recording/start") @HttpCode(200)
-  recordStart(@Req() req:Request,@Param("id") occurrenceId:string,@Body() raw:unknown){if(this.services.mesh)reject("MEDIA_NOT_CONFIGURED");const b=parse(recordingDto,raw);return this.services.collaboration.recordingStart(readSession(req),parse(id,occurrenceId),b.requestId);}
+  recordStart(@Req() req:Request,@Param("id") occurrenceId:string,@Body() raw:unknown){const b=parse(recordingDto,raw);return this.services.collaboration.recordingStart(readSession(req),parse(id,occurrenceId),b.requestId);}
   @Post("occurrences/:id/collaboration/recording/stop") @HttpCode(200)
-  recordStop(@Req() req:Request,@Param("id") occurrenceId:string,@Body() raw:unknown){if(this.services.mesh)reject("MEDIA_NOT_CONFIGURED");const b=parse(recordingDto,raw);return this.services.collaboration.recordingStop(readSession(req),parse(id,occurrenceId),b.requestId);}
+  recordStop(@Req() req:Request,@Param("id") occurrenceId:string,@Body() raw:unknown){const b=parse(recordingDto,raw);return this.services.collaboration.recordingStop(readSession(req),parse(id,occurrenceId),b.requestId);}
   @Get("occurrences/:id/attendance")
   attendance(@Req() req:Request,@Param("id") occurrenceId:string){return this.services.reports.attendance(readSession(req),parse(id,occurrenceId));}
   @Get("admin/analytics")

@@ -134,3 +134,15 @@
   .hero .button { white-space: normal; font-size: 12px; }
   .hero-next { min-height: 0; padding: 18px; }
 }
+
+/* Meeting entry is a single purposeful action, with no untrusted link navigation. */
+.join-meeting-card{display:flex;gap:18px;align-items:flex-start;margin-top:18px;padding:21px 24px;background:linear-gradient(140deg,#fff,#f7faff);border-color:#dce5f1}
+.join-card-icon{flex:none;display:grid;place-items:center;background:#e8f0fc;color:#375e9d;width:52px;height:52px;border-radius:14px}
+.join-card-content{flex:1;min-width:0}.join-card-content h2{font-size:18px}.join-card-content p{color:var(--muted);margin:3px 0 10px}
+.join-card-content form label{font-size:12px;font-weight:650}.join-input-row{display:flex;align-items:center;gap:8px;margin-top:5px}
+.join-input-row input{flex:1;min-width:0}.join-input-row button{flex:none}
+.join-card-content small{display:flex;align-items:center;gap:6px;color:#62748b;font-size:11px;margin-top:10px}
+.join-card-content .join-error{color:#a31d30;font-size:12px}
+@media(max-width:600px){.join-meeting-card{padding:15px;gap:10px}.join-card-icon{width:36px;height:36px}.join-input-row{flex-wrap:wrap}.join-input-row .button.primary{width:100%}}
+.join-input-row input{font:inherit;color:var(--ink);background:white;border:1px solid #d5dfeb;border-radius:10px;min-height:44px;padding:11px 13px}
+.join-input-row input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}

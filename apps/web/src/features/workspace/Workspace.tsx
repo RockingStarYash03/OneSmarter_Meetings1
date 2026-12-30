@@ -105,7 +105,7 @@ export function Workspace({ principal, onLogout }: { principal: Principal; onLog
       onNavigate={navigate} onRefresh={data.refresh} onLogout={() => void logout()} logoutBusy={logoutBusy}>
       {data.error && <Notice kind="error">{data.error} <button className="link" onClick={data.refresh}>Retry</button></Notice>}
       {toast && <Notice>{toast}</Notice>}
-      {page === "overview" && <Overview {...pageProps} selected={selected} upcoming={data.upcoming} onDay={chooseDay} onNavigate={navigate} onInstant={data.health?.transport==="mesh"&&principal.role==="host"?()=>void instant():undefined} instantBusy={instantBusy}/>}
+      {page === "overview" && <Overview {...pageProps} selected={selected} upcoming={data.upcoming} onDay={chooseDay} onNavigate={navigate} onInstant={data.health?.transport==="mesh"&&principal.role==="host"?()=>void instant():undefined} instantBusy={instantBusy} meshPreview={data.health?.transport==="mesh"} mediaReady={data.mediaReady}/>}
       {page === "meetings" && <MeetingsPage {...pageProps} upcoming={data.upcoming} filter={filter} onFilter={setFilter}/>}
       {page === "calendar" && <CalendarPage {...pageProps} selected={selected} onDay={chooseDay}/>}
       {page === "analytics" && (principal.role === "admin" ? <AdminAnalytics/> : <Notice kind="error">Administrator access is required.</Notice>)}

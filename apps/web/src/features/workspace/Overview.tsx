@@ -4,6 +4,7 @@ import { nameOf } from "../../api";
 import { Calendar, Loading, MeetingList } from "../../components";
 import { dayKey, dayLabel, fullDate, timeLabel } from "../../dates";
 import type { Page } from "./navigation";
+import { JoinMeetingCard } from "../meetings/JoinMeetingCard";
 import { PageHeading } from "./PageHeading";
 
 interface Props {
@@ -14,6 +15,7 @@ interface Props {
   onSchedule: (() => void) | undefined;
   onInstant?: (()=>void) | undefined;
   instantBusy?: boolean;
+  meshPreview?:boolean; mediaReady?:boolean;
 }
 
 const deviceTools = [
@@ -59,6 +61,7 @@ export function Overview(p: Props) {
         </>}
       </div>
     </section>
+    {p.meshPreview&&<JoinMeetingCard onMeeting={p.onMeeting} ready={!!p.mediaReady}/>}
     <div className="metrics">
       {metrics.map(metric => <section className="metric panel" key={metric.label}>
         <div className={"metric-icon " + metric.color}><metric.icon size={22}/></div>

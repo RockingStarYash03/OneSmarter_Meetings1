@@ -1,37 +1,18 @@
 import {useEffect,useRef,useState} from "react";
-import {Room,RoomEvent,Track,ConnectionState,ConnectionQuality,VideoPresets} from "livekit-client";
-import type {Participant,TrackPublication,Track as MediaTrack} from "livekit-client";
+import {Room,RoomEvent,Track,ConnectionState,VideoPresets} from "livekit-client";
+import type {TrackPublication} from "livekit-client";
 import {ArrowLeft,Camera,CameraOff,Mic,MicOff,MonitorUp,MonitorOff,PhoneOff,UsersRound,Maximize2,Minimize2,ShieldCheck,Volume2,Wifi,LoaderCircle,AlertCircle,Hand,MessageCircle,Radio,LayoutGrid,PanelTop} from "lucide-react";
 import {api,ApiError,errorMessage,nameOf} from "./api";
 import type {Meeting,Principal,Waiting} from "./api";
-import {Brand,Notice,Modal} from "./components";
+import {Brand,Notice,Modal} from "./ui/primitives";
 import {useCollaboration} from "./use-collaboration";
 import {useMeetingRecording} from "./use-meeting-recording";
 import {CollaborationPanel,ReactionPicker,ReactionStrip,RecordingStatusBanner,RecordingDownload} from "./collaboration-panel";
 import type {SidePanel} from "./collaboration-panel";
 import "./live-room.css";
 
-function VideoSurface({track,screen,local}:{track:MediaTrack;screen:boolean;local:boolean}){
- const ref=useRef<HTMLVideoElement>(null);
- useEffect(()=>{const el=ref.current;if(!el)return;track.attach(el);el.muted=true;return()=>{track.detach(el);el.srcObject=null;};},[track]);
- return <video ref={ref} autoPlay playsInline muted className={screen?"presentation-video":local?"local-camera":"remote-camera"} aria-label={screen?"Shared screen":"Camera video"}/>;
-}
-function AudioSurface({track}:{track:MediaTrack}){
- const ref=useRef<HTMLAudioElement>(null);
- useEffect(()=>{const el=ref.current;if(!el)return;track.attach(el);return()=>{track.detach(el);el.srcObject=null;};},[track]);
- return <audio ref={ref} autoPlay/>;
-}
-function trackOf(p:Participant,source:Track.Source):TrackPublication|undefined{
- const pub=p.getTrackPublication(source);return pub?.track&&!pub.isMuted?pub:undefined;
-}
-function PersonTile({participant:p,local,active}:{participant:Participant;local:boolean;active:boolean}){
- const camera=trackOf(p,Track.Source.Camera),cameraPublication=p.getTrackPublication(Track.Source.Camera),mic=p.getTrackPublication(Track.Source.Microphone),name=nameOf(p.name||p.identity),quality=p.connectionQuality;
- return <div className={"live-tile "+(active?"speaking":"")} data-participant={p.identity}>
-  {camera?.track?<VideoSurface track={camera.track} screen={false} local={local}/>:<div className="live-avatar-stage"><div className="live-avatar">{name.split(" ").filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase()}</div><strong>{name}</strong><small>{cameraPublication&&!cameraPublication.isMuted?"Video unavailable":"Camera off"}</small></div>}
-  <div className="live-tile-name"><span>{name}{local?" (you)":""}</span>{(!mic||mic.isMuted)?<MicOff size={16}/>:<Mic size={16}/>}</div>
-  <div className="quality-pill" title={"Connection quality: "+quality}><Wifi size={14}/>{quality===ConnectionQuality.Unknown?"Connecting":quality}</div>
- </div>;
-}
+import { AudioSurface, PersonTile, VideoSurface, trackOf } from "./features/live/MediaSurfaces";
+
 export default function LiveRoom({meeting,principal,onExit,onEnded}:{meeting:Meeting;principal:Principal;onExit:()=>void;onEnded:()=>void}){
  const holder=useRef<Room|null>(null),stage=useRef<HTMLDivElement>(null),mounted=useRef(false),generation=useRef(0),busyRef=useRef(false);
  const [room,setRoom]=useState<Room|null>(null),[state,setState]=useState<ConnectionState>(ConnectionState.Disconnected),[attempt,setAttempt]=useState(0),[connecting,setConnecting]=useState(true),[error,setError]=useState(""),[rev,setRev]=useState(0),[busy,setBusy]=useState(false),[audioBlocked,setAudioBlocked]=useState(false),[confirm,setConfirm]=useState(false),[panel,setPanel]=useState<SidePanel|null>("people"),[waiting,setWaiting]=useState<Waiting[]>([]),[full,setFull]=useState(false),[focusShare,setFocusShare]=useState(true),[endBusy,setEndBusy]=useState(false);

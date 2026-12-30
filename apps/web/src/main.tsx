@@ -20,8 +20,9 @@ function App() {
     }).finally(() => setChecking(false));
   }, []);
   const signedOut = useCallback(() => {
-    setPrincipal(null);
-    setChecking(false);
+    // Reload through the server entry gate, so the preview returns to its code
+    // form rather than showing the unrelated company-email login.
+    window.location.replace("/");
   }, []);
   useEffect(load, [load]);
 

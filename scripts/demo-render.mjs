@@ -4,11 +4,12 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { trackedPool, closeTrackedPool } from "../tests/helpers/tracked-pool.mjs";
 import { temporaryPostgres } from "../tests/helpers/temporary-postgres.mjs";
-import { migrate } from "../dist/packages/persistence/src/database.js";
-import { tokenDigest } from "../dist/packages/auth/src/identity.js";
+import { migrate, ServiceError } from "../dist/packages/persistence/src/database.js";
+import { tokenDigest, IdentityService } from "../dist/packages/auth/src/identity.js";
 import { Scheduler } from "../dist/packages/scheduling/src/scheduler.js";
 import { MeshProvider } from "../dist/packages/media/src/mesh.js";
 import { createApi } from "../dist/apps/api/src/app.js";
+import { renderPreviewEntry } from "./preview-entry.mjs";
 
 const origin = process.env.RENDER_EXTERNAL_URL;
 const digest = process.env.PREVIEW_ACCESS_SHA256;
@@ -22,18 +23,6 @@ const org = "onesmarter_demo";
 const roles = { host: "demo_host", host2: "demo_host_2", employee: "demo_employee", guest2: "demo_guest_2", guest3: "demo_guest_3", guest4: "demo_guest_4", guest5: "demo_guest_5", guest6: "demo_guest_6" };
 const validMeeting = value => typeof value === "string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
 const sessionAgeSeconds = 7200;
-const entry = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OneSmarter Connect | Preview</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#edf2f7;color:#112540;font:16px system-ui,sans-serif;padding:24px}
-main{width:min(100%,500px);background:white;border:1px solid #dbe3ed;border-radius:24px;padding:36px;box-shadow:0 20px 70px #183c641a}
-.brand{font-size:18px;font-weight:750;color:#20609c}h1{font-size:30px;margin:24px 0 12px;letter-spacing:-1px}p{line-height:1.6;color:#52647a}
-label{display:block;font-size:14px;font-weight:650;margin-top:20px}select,input,button{width:100%;border:1px solid #ccd7e5;border-radius:10px;padding:13px;font:inherit;margin-top:8px;background:#fff;color:#112540}
-button{margin-top:24px;background:#145b9a;color:white;font-weight:700;cursor:pointer}.notice{margin-top:20px;background:#f0f4f8;border-radius:10px;padding:12px;font-size:14px}
-</style></head><body><main><div class="brand">OneSmarter Connect</div><h1>Welcome to the workspace</h1><p>Try direct video calls, screen sharing, consent-based local recording, scheduling and invitations with synthetic demo identities.</p>
-<form method="post" action="/__demo"><label for="role">Demo role</label><select id="role" name="role"><option value="host">Host 1</option><option value="employee">Employee 1</option><option value="guest2">Employee 2</option><option value="guest3">Employee 3</option><option value="host2">Host 2</option><option value="guest4">Employee 4</option><option value="guest5">Employee 5</option><option value="guest6">Employee 6</option></select>
-<label for="code">Preview access code</label><input id="code" name="code" type="password" required minlength="32" maxlength="64" autocomplete="off"><!--MEETING--><button>Open workspace</button></form>
-<p class="notice">Demo only. Direct WebRTC: 2 rooms, 4 people per room. Some networks may need a TURN relay; no relay is configured. Never enter real credentials or confidential information. Data resets on restart.</p></main></body></html>`;
 let db, pool, app, server, stopping = false, attemptCount = 0, attemptWindow = 0;
 async function stop() {
   if (stopping) return;
@@ -79,6 +68,10 @@ try {
   app = await createApi({ pool, origin, webRoot: fileURLToPath(new URL("../dist/web",import.meta.url)), mediaProvider:new MeshProvider(origin.replace(/^https:/,"wss:")) });
   await app.listen(0,"127.0.0.1");
   const upstream = new URL(await app.getUrl());
+  const identity = new IdentityService(pool);
+  const sendEntry = (res,status,options) => {
+    secured(res); res.writeHead(status,{"Content-Type":"text/html; charset=utf-8"}).end(renderPreviewEntry(options));
+  };
   server = http.createServer(async (req,res) => {
     try {
       res.setHeader("X-Robots-Tag","noindex, nofollow");
@@ -89,14 +82,14 @@ try {
       const path = req.url?.split("?")[0];
       if (path === "/__demo") {
         secured(res);
-        if (req.method === "GET") { res.setHeader("Content-Type","text/html; charset=utf-8"); const meeting=new URL(req.url,origin).searchParams.get("meeting"); res.end(entry.replace("<!--MEETING-->",validMeeting(meeting)?'<input type="hidden" name="meeting" value="'+meeting+'">':"")); return; }
+        if (req.method === "GET") { const query=new URL(req.url,origin).searchParams; sendEntry(res,200,{meeting:query.get("meeting"),error:query.get("session")==="expired"?"expired":undefined}); return; }
         if (req.method !== "POST" || req.headers.origin !== origin ||
             req.headers["content-type"]?.split(";")[0] !== "application/x-www-form-urlencoded") {
           res.writeHead(403).end("Forbidden"); return;
         }
         const now = Date.now();
         if (now >= attemptWindow) { attemptWindow = now + 60000; attemptCount=0; }
-        if (++attemptCount > 30) { res.writeHead(429,{"Retry-After":"60"}).end("Please retry in one minute"); return; }
+        if (++attemptCount > 30) { res.setHeader("Retry-After","60"); sendEntry(res,429,{error:"rate"}); return; }
         let body = "";
         for await (const chunk of req) {
           body += chunk;
@@ -105,15 +98,22 @@ try {
         const fields = new URLSearchParams(body), code = fields.get("code") ?? "", role = fields.get("role");
         if (!Object.hasOwn(roles,role) || !/^[a-f0-9]{32,64}$/.test(code) ||
             !timingSafeEqual(createHash("sha256").update(code).digest(),Buffer.from(digest,"hex"))) {
-          res.writeHead(403).end("Invalid preview code or role. Return to /__demo."); return;
+          sendEntry(res,403,{role,meeting:fields.get("meeting"),error:"invalid"}); return;
         }
         const token = await issueSession(roles[role]);
         res.setHeader("Set-Cookie", "__Host-onesmarter_session="+token+"; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age="+sessionAgeSeconds);
         const meeting=fields.get("meeting");res.writeHead(303,{Location:validMeeting(meeting)?"/#meeting="+meeting:"/"}).end();
         return;
       }
-      if (path === "/" && req.method === "GET" && !/(?:^|;\s*)__Host-onesmarter_session=[a-f0-9]{64}(?:;|$)/.test(req.headers.cookie??"")) {
-        res.writeHead(302,{Location:"/__demo","Cache-Control":"no-store"}).end(); return;
+      if (path === "/" && req.method === "GET") {
+        const session = /(?:^|;\s*)__Host-onesmarter_session=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie??"")?.[1];
+        if (!session) { res.writeHead(302,{Location:"/__demo","Cache-Control":"no-store"}).end(); return; }
+        try { await identity.authenticate(session); }
+        catch (e) {
+          if (!(e instanceof ServiceError) || e.code !== "UNAUTHORIZED") throw e;
+          res.setHeader("Set-Cookie","__Host-onesmarter_session=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0");
+          res.writeHead(302,{Location:"/__demo?session=expired","Cache-Control":"no-store"}).end(); return;
+        }
       }
       const proxy = http.request({hostname:"127.0.0.1",port:upstream.port,path:req.url,method:req.method,headers:req.headers}, r => {
         res.writeHead(r.statusCode??502,r.headers); r.pipe(res);

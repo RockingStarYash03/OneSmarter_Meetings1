@@ -25,3 +25,18 @@ for (const [name, fg, bg] of [
     assert.ok(contrast(fg, bg) >= 4.5, "contrast must reach 4.5:1");
   });
 }
+
+test("browser CSS uses the same contrast-tested SILVERLINE color roles", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const css = await readFile(new URL("../apps/web/src/styles/tokens.css", import.meta.url), "utf8");
+  const mapping = {
+    canvas: "canvas", surface: "surface", ink: "ink", secondaryText: "secondary",
+    brand: "brand", onBrand: "on-brand", focus: "focus", successText: "success-text",
+    successSurface: "success-surface", warningText: "warning-text", warningSurface: "warning-surface",
+    dangerText: "danger-text", dangerSurface: "danger-surface",
+  };
+  for (const [role, variable] of Object.entries(mapping)) {
+    const value = css.match(new RegExp(`--${variable}:\\s*(#[a-fA-F0-9]{6});`))?.[1];
+    assert.equal(value?.toUpperCase(), s[role], `CSS token --${variable} matches ${role}`);
+  }
+});

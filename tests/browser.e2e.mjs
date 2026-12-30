@@ -31,6 +31,11 @@ try{
  await login(host,hostCode);await host.p.getByRole("button",{name:/Product & engineering sync/}).waitFor();await screenshot(host.p,"onesmarter-dashboard");
  const cookie=(await host.ctx.cookies()).find(c=>c.name==="__Host-onesmarter_session");assert.ok(cookie?.httpOnly&&cookie.secure&&cookie.sameSite==="Strict");
  console.log("PASS: authenticated desktop workspace and secure cookie");
+ await host.p.getByRole("button",{name:"View meeting details",exact:true}).click();
+ await host.p.getByRole("heading",{name:"Product & engineering sync",exact:true}).waitFor();
+ await host.p.getByRole("button",{name:"Close dialog"}).click();
+ console.log("PASS: dashboard next-meeting card opens actual occurrence details");
+
  await login(admin,adminCode);await admin.p.getByRole("button",{name:"Admin analytics"}).click();
  await admin.p.getByRole("heading",{name:"Admin analytics"}).waitFor();await admin.p.getByRole("button",{name:"Generate analytics"}).click();
  await admin.p.getByText("All occurrences",{exact:true}).waitFor();await screenshot(admin.p,"onesmarter-admin-analytics");
@@ -82,7 +87,20 @@ try{
  await host.p.getByRole("button",{name:"Workspace",exact:true}).click();await host.p.getByRole("heading",{name:/Hello,/}).waitFor();
  console.log("PASS: media credential failure & retry display disconnected state, with device controls disabled");
  await host.p.setViewportSize({width:390,height:844});await host.p.evaluate(()=>window.scrollTo(0,0));await host.p.waitForTimeout(100);await screenshot(host.p,"onesmarter-mobile");assert.ok(await host.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await host.p.getByRole("button",{name:"Open navigation"}).click();
+ await host.p.getByRole("button",{name:"Close navigation",exact:true}).focus();
+ await host.p.keyboard.press("Shift+Tab");
+ assert.equal(await host.p.evaluate(()=>document.activeElement?.textContent?.trim()),"Refresh status");
+ await host.p.keyboard.press("Escape");
+ await host.p.waitForFunction(()=>document.activeElement?.getAttribute("aria-label")==="Open navigation");
  await host.p.getByRole("button",{name:"Open navigation"}).click();await host.p.getByRole("button",{name:"My meetings",exact:true}).click();await host.p.getByRole("heading",{name:"My meetings"}).waitFor();assert.ok(await host.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));console.log("PASS: mobile navigation and no horizontal overflow");
+ for (const width of [320, 768, 1024, 1440]) {
+  await host.p.setViewportSize({width,height:850});
+  assert.ok(await host.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`overflow at ${width}px`);
+ }
+ await host.p.setViewportSize({width:390,height:844});
+ console.log("PASS: responsive meeting workspace at mobile, tablet and desktop widths");
+
  await host.p.locator(".account summary").click();await host.p.getByRole("button",{name:"Sign out",exact:true}).click();await host.p.getByRole("heading",{name:"Welcome to Connect"}).waitFor();assert.equal((await host.ctx.cookies()).some(c=>c.name==="__Host-onesmarter_session"),false);console.log("PASS: logout clears session");
  await anon.p.getByLabel("Organization").fill("onesmarter_demo");await anon.p.getByLabel("Company email").fill("priya_sharma@example.test");await anon.p.getByRole("button",{name:"Send sign-in token"}).click();await anon.p.getByRole("heading",{name:"Check your email"}).waitFor();
  const emailToken=await until(()=>/Synthetic email for priya_sharma@example\.test: ([a-f0-9]{64})/.exec(logs)?.[1]);

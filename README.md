@@ -34,7 +34,7 @@ An original meeting platform designed for OneSmarter's internal teams, built aro
 
 | Area | Engineering implementation |
 | --- | --- |
-| Workspace | Original responsive SILVERLINE UI; host, employee and administrator views |
+| Workspace | SILVERLINE workspace with live schedule summary, responsive navigation, reusable feature modules and contrast-tested design roles; host, employee and administrator views |
 | Identity | Tenant-scoped employee directory, hashed session and one-time token handling, role and assurance checks; production delivery/SSO pending |
 | Scheduling | One-time, daily and weekly meetings; time-zone aware conflicts; invitations, waiting-room admission, calendar export and future-series cancellation |
 | Media | Self-hosted LiveKit adapter and signed participant grants; camera, mic, desktop sharing and focus layouts; real-media verification pending |
@@ -92,6 +92,25 @@ tests/                 Unit, integration and browser checks
 docs/                  Design decisions, policies and operations
 .github/               CI workflow and contribution templates
 ```
+
+### Frontend boundaries
+
+```text
+apps/web/src/
+  main.tsx              App session and bootstrap
+  ui/                   Accessible, reusable visual primitives
+  features/
+    auth/               Company sign-in
+    workspace/          Data loading, navigation, calendar and dashboard screens
+    meetings/           Reservation, invitation and meeting detail components
+    live/               Participant media surfaces and track lifecycle
+  styles/               Shared SILVERLINE tokens and feature styles
+  live-room.tsx         LiveKit connection and room orchestration
+  use-collaboration.ts  Authorized room actions
+  use-meeting-recording.ts  Recording consent and local capture
+```
+
+See [SILVERLINE experience](docs/architecture/silverline-experience.md) for the design and regression boundaries.
 
 ## Getting started
 

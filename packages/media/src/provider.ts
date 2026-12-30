@@ -10,6 +10,8 @@ export const participantIdentity=(org:string,id:string)=>"employee_"+createHash(
 export type ProviderRoom={name:string;maxParticipants:number};
 export interface MediaProvider{
   readonly publicUrl:string;
+  readonly maxParticipants?:number;
+  readonly transport?:"mesh";
   find(name:string):Promise<ProviderRoom|null>;
   create(name:string):Promise<ProviderRoom>;
   remove(name:string):Promise<void>;

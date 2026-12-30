@@ -17,12 +17,13 @@ import { Scheduler } from "../../../packages/scheduling/src/scheduler.ts";
 import { CollaborationService } from "../../../packages/collaboration/src/service.ts";
 import { ReportService } from "../../../packages/reports/src/reports.ts";
 import { MediaCoordinator } from "../../../packages/media/src/coordinator.ts";
+import { MeshPilot, MeshProvider, meshExchangeDto, meshLeaveDto } from "../../../packages/media/src/mesh.ts";
 import type { MediaProvider } from "../../../packages/media/src/provider.ts";
 import { ServiceError,reject } from "../../../packages/persistence/src/database.ts";
 
 const SERVICE=Symbol("SERVICE");
 const COOKIE="__Host-onesmarter_session";
-interface Services {identity:IdentityService; scheduler:Scheduler;collaboration:CollaborationService;reports:ReportService;pool:Pool;media:MediaCoordinator|undefined;onModuleDestroy?:()=>Promise<void>}
+interface Services {identity:IdentityService; scheduler:Scheduler;collaboration:CollaborationService;reports:ReportService;pool:Pool;media:MediaCoordinator|undefined;mesh:MeshPilot|undefined;onModuleDestroy?:()=>Promise<void>}
 export interface ApiOptions {pool:Pool; origin:string; delivery?:LoginDelivery;webRoot?:string;mediaProvider?:MediaProvider;reconcileIntervalMs?:number;}
 
 function readSession(req:Request):string {
@@ -76,7 +77,7 @@ class ApiController {
   constructor(@Inject(SERVICE) services:Services){this.services=services;}
 
   @Get("health")
-  async health(){try{await this.services.pool.query("SELECT 1");}catch{reject("SERVICE_UNAVAILABLE");}let media="not_configured";if(this.services.media){try{await this.services.media.provider.find("os_health_probe");media="configured";}catch{media="unavailable";}}return {status:"ok",stage:"control-plane",media};}
+  async health(){try{await this.services.pool.query("SELECT 1");}catch{reject("SERVICE_UNAVAILABLE");}let media="not_configured";if(this.services.media){try{await this.services.media.provider.find("os_health_probe");media="configured";}catch{media="unavailable";}}return {status:"ok",stage:"control-plane",media,...(this.services.mesh?{transport:"mesh",capacity:4}:{})};}
 
   @Get("me")
   me(@Req() req:Request){return this.services.identity.authenticate(readSession(req));}
@@ -134,6 +135,10 @@ class ApiController {
   decide(@Req() req:Request,@Param("id") occurrenceId:string,@Param("employeeId") employeeId:string,@Body() raw:unknown){
     const b=parse(decisionDto,raw);return this.services.scheduler.decideJoin(readSession(req),parse(id,occurrenceId),parse(id,employeeId),b.decision);
   }
+  @Post("occurrences/:id/mesh/exchange") @HttpCode(200)
+  meshExchange(@Req() req:Request,@Param("id") occurrenceId:string,@Body() raw:unknown){return (this.services.mesh??reject("MEDIA_NOT_CONFIGURED")).exchange(readSession(req),parse(id,occurrenceId),parse(meshExchangeDto,raw));}
+  @Post("occurrences/:id/mesh/leave") @HttpCode(200)
+  meshLeave(@Req() req:Request,@Param("id") occurrenceId:string,@Body() raw:unknown){return (this.services.mesh??reject("MEDIA_NOT_CONFIGURED")).leave(readSession(req),parse(id,occurrenceId),parse(meshLeaveDto,raw).peerId);}
   private media(){return this.services.media??reject("MEDIA_NOT_CONFIGURED");}
   @Get("occurrences/:id/media/status")
   mediaStatus(@Req() req:Request,@Param("id") occurrenceId:string){return this.media().status(readSession(req),parse(id,occurrenceId));}
@@ -157,13 +162,13 @@ class ApiController {
   @Post("occurrences/:id/collaboration/reaction") @HttpCode(200)
   reaction(@Req() req:Request,@Param("id") occurrenceId:string,@Body() raw:unknown){const b=parse(reactionDto,raw);return this.services.collaboration.react(readSession(req),parse(id,occurrenceId),b.emoji);}
   @Post("occurrences/:id/collaboration/recording/request") @HttpCode(200)
-  recordRequest(@Req() req:Request,@Param("id") occurrenceId:string,@Body() raw:unknown){parse(emptyDto,raw);return this.services.collaboration.recordingRequest(readSession(req),parse(id,occurrenceId));}
+  recordRequest(@Req() req:Request,@Param("id") occurrenceId:string,@Body() raw:unknown){if(this.services.mesh)reject("MEDIA_NOT_CONFIGURED");parse(emptyDto,raw);return this.services.collaboration.recordingRequest(readSession(req),parse(id,occurrenceId));}
   @Post("occurrences/:id/collaboration/recording/consent") @HttpCode(200)
-  recordConsent(@Req() req:Request,@Param("id") occurrenceId:string,@Body() raw:unknown){const b=parse(consentDto,raw);return this.services.collaboration.recordingConsent(readSession(req),parse(id,occurrenceId),b.consent,b.requestId);}
+  recordConsent(@Req() req:Request,@Param("id") occurrenceId:string,@Body() raw:unknown){if(this.services.mesh)reject("MEDIA_NOT_CONFIGURED");const b=parse(consentDto,raw);return this.services.collaboration.recordingConsent(readSession(req),parse(id,occurrenceId),b.consent,b.requestId);}
   @Post("occurrences/:id/collaboration/recording/start") @HttpCode(200)
-  recordStart(@Req() req:Request,@Param("id") occurrenceId:string,@Body() raw:unknown){const b=parse(recordingDto,raw);return this.services.collaboration.recordingStart(readSession(req),parse(id,occurrenceId),b.requestId);}
+  recordStart(@Req() req:Request,@Param("id") occurrenceId:string,@Body() raw:unknown){if(this.services.mesh)reject("MEDIA_NOT_CONFIGURED");const b=parse(recordingDto,raw);return this.services.collaboration.recordingStart(readSession(req),parse(id,occurrenceId),b.requestId);}
   @Post("occurrences/:id/collaboration/recording/stop") @HttpCode(200)
-  recordStop(@Req() req:Request,@Param("id") occurrenceId:string,@Body() raw:unknown){const b=parse(recordingDto,raw);return this.services.collaboration.recordingStop(readSession(req),parse(id,occurrenceId),b.requestId);}
+  recordStop(@Req() req:Request,@Param("id") occurrenceId:string,@Body() raw:unknown){if(this.services.mesh)reject("MEDIA_NOT_CONFIGURED");const b=parse(recordingDto,raw);return this.services.collaboration.recordingStop(readSession(req),parse(id,occurrenceId),b.requestId);}
   @Get("occurrences/:id/attendance")
   attendance(@Req() req:Request,@Param("id") occurrenceId:string){return this.services.reports.attendance(readSession(req),parse(id,occurrenceId));}
   @Get("admin/analytics")
@@ -212,7 +217,7 @@ function limits(){
 export async function createApi(options:ApiOptions):Promise<INestApplication>{
   const origin=new URL(options.origin);
   if(origin.origin!==options.origin || origin.protocol!=="https:" || origin.username || origin.password) throw new Error("Exact HTTPS origin required");
-  const services:Services={identity:new IdentityService(options.pool,options.delivery),scheduler:new Scheduler(options.pool),collaboration:new CollaborationService(options.pool),reports:new ReportService(options.pool),pool:options.pool,media:options.mediaProvider?new MediaCoordinator(options.pool,options.mediaProvider):undefined};
+  const services:Services={identity:new IdentityService(options.pool,options.delivery),scheduler:new Scheduler(options.pool,options.mediaProvider?.maxParticipants??13),collaboration:new CollaborationService(options.pool),reports:new ReportService(options.pool),pool:options.pool,media:options.mediaProvider?new MediaCoordinator(options.pool,options.mediaProvider):undefined,mesh:options.mediaProvider instanceof MeshProvider?new MeshPilot(options.pool,options.mediaProvider):undefined};
   let timer:NodeJS.Timeout|undefined;let running:Promise<unknown>|undefined;
   services.onModuleDestroy=async()=>{if(timer)clearInterval(timer);await running;};
   @Module({controllers:[ApiController],providers:[{provide:SERVICE,useValue:services}]})

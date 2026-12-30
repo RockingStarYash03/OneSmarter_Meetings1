@@ -32,7 +32,8 @@ function available(o:Occurrence) {
 }
 export class Scheduler {
   private readonly pool:Pool;
-  constructor(pool:Pool){this.pool=pool;}
+  private readonly capacity:number;
+  constructor(pool:Pool,capacity=13){this.pool=pool;this.capacity=capacity;}
 
   async create(session:string, input:unknown) {
     const parsed=expandSchedule(input);
@@ -44,8 +45,9 @@ export class Scheduler {
       for(const w of windows){
         const overlaps=await tx.query<{starts_at:Date;ends_at:Date;host_id:string}>(`SELECT o.starts_at,o.ends_at,s.host_id
           FROM meeting_occurrences o JOIN meeting_series s USING(organization_id,series_id)
-          WHERE o.organization_id=$1 AND o.status='scheduled' AND o.starts_at<$2 AND o.ends_at>$3`,
-          [a.organizationId,w.endsAt,w.startsAt]);
+          WHERE o.organization_id=$1 AND o.status='scheduled' AND o.starts_at<$2 AND o.ends_at>$3
+          AND ($4::int<>4 OR NOT EXISTS(SELECT 1 FROM rooms r WHERE r.organization_id=o.organization_id AND r.room_id=o.live_room_id AND r.status='ended'))`,
+          [a.organizationId,w.endsAt,w.startsAt,this.capacity]);
         if(overlaps.rows.some(row=>row.host_id===a.employeeId)) reject("HOST_SCHEDULE_CONFLICT");
         if(wouldExceedTwo(w,overlaps.rows.map(r=>({startsAt:r.starts_at,endsAt:r.ends_at})))) reject("SCHEDULE_CAPACITY_REACHED");
       }
@@ -164,7 +166,7 @@ export class Scheduler {
       if(current.status!=="pending") reject("INVALID_ROOM_STATE");
       if(decision==="admit"){
         if(!o.live_room_id) reject("MEDIA_NOT_CONFIGURED");
-        await admitEmployeeInTransaction(tx,a,o.live_room_id,employeeId);
+        await admitEmployeeInTransaction(tx,a,o.live_room_id,employeeId,this.capacity);
       }
       await tx.query("UPDATE waiting_requests SET status=$4,decided_at=clock_timestamp() WHERE organization_id=$1 AND occurrence_id=$2 AND employee_id=$3",[a.organizationId,id,employeeId,next]);
       await audit(tx,a.organizationId,a.employeeId,decision==="admit"?"schedule.join_admitted":"schedule.join_rejected",id);

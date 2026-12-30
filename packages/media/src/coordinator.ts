@@ -18,7 +18,7 @@ async function occurrence(tx:PoolClient,a:EmployeePrincipal,id:string):Promise<R
 }
 function hostOnly(a:EmployeePrincipal,o:Row){if(a.role!=="host"||a.employeeId!==o.hostId)reject("FORBIDDEN");}
 function within(o:Row){return o.status==="scheduled"&&Date.now()>=+o.startsAt-15*60000&&Date.now()<+o.endsAt;}
-function checkRoom(room:ProviderRoom|null,name:string){if(!room||room.name!==name||room.maxParticipants!==ROOM_CAPACITY)reject("MEDIA_ROOM_UNAVAILABLE");}
+function checkRoom(room:ProviderRoom|null,name:string,capacity:number){if(!room||room.name!==name||room.maxParticipants!==capacity)reject("MEDIA_ROOM_UNAVAILABLE");}
 async function hasSeat(tx:PoolClient,a:EmployeePrincipal,o:Row){if(!o.roomId||o.roomStatus!=="active"||!within(o))return false;
  const r=await tx.query("SELECT 1 FROM participants WHERE organization_id=$1 AND room_id=$2 AND employee_id=$3",[a.organizationId,o.roomId,a.employeeId]);return r.rowCount===1;}
 /** Durable DB reservation -> validated provider creation -> activate -> seat-scoped tokens.
@@ -41,9 +41,9 @@ export class MediaCoordinator{
    if(!within(o)||!o.roomId||!["starting","active"].includes(o.roomStatus??""))reject("INVALID_ROOM_STATE");
    const name=roomName(a.organizationId,o.roomId);
    let existing=await this.provider.find(name);
-   if(o.roomStatus==="active"){checkRoom(existing,name);return {state:"active" as const};}
+   if(o.roomStatus==="active"){checkRoom(existing,name,this.provider.maxParticipants??ROOM_CAPACITY);return {state:"active" as const};}
    if(!existing)existing=await this.provider.create(name);
-   checkRoom(existing,name);
+   checkRoom(existing,name,this.provider.maxParticipants??ROOM_CAPACITY);
    // No external API, failed/expired schedule, or inactive role can be marked active by the browser.
    if(!within(o))reject("INVALID_ROOM_STATE");
    await tx.query("UPDATE rooms SET status='active',updated_at=clock_timestamp() WHERE organization_id=$1 AND room_id=$2",[a.organizationId,o.roomId]);
@@ -55,7 +55,7 @@ export class MediaCoordinator{
   const a=await authorizeMutation(tx,session),o=await occurrence(tx,a,id);
   if(!within(o)||o.roomStatus!=="active"||!o.roomId)reject("INVALID_ROOM_STATE");
   if(!await hasSeat(tx,a,o))reject("FORBIDDEN");
-  const name=roomName(a.organizationId,o.roomId);checkRoom(await this.provider.find(name),name);
+  const name=roomName(a.organizationId,o.roomId);checkRoom(await this.provider.find(name),name,this.provider.maxParticipants??ROOM_CAPACITY);
   const digest=tokenDigest(session);
   const sr=await tx.query<{expires_at:Date}>("SELECT expires_at FROM sessions WHERE token_digest=$1 AND revoked_at IS NULL",[digest]);
   const sessionExpires=sr.rows[0]?.expires_at;if(!sessionExpires)reject("UNAUTHORIZED");
@@ -76,7 +76,7 @@ export class MediaCoordinator{
      WHERE p.organization_id=$1 AND p.room_id=$2 AND p.role='employee' AND e.active`,[a.organizationId,o.roomId]);
   const target=seats.rows.find(p=>participantIdentity(a.organizationId,p.employee_id)===identity);
   if(!target)reject("FORBIDDEN");
-  const name=roomName(a.organizationId,o.roomId);checkRoom(await this.provider.find(name),name);
+  const name=roomName(a.organizationId,o.roomId);checkRoom(await this.provider.find(name),name,this.provider.maxParticipants??ROOM_CAPACITY);
   if(!(await this.provider.participants(name)).includes(identity))reject("MEDIA_ROOM_UNAVAILABLE");
   if(!this.provider.muteMicrophone)reject("MEDIA_NOT_CONFIGURED");
   const status=await this.provider.muteMicrophone(name,identity);
@@ -124,7 +124,7 @@ export class MediaCoordinator{
     if(r.status!=="active")return false;
     const name=roomName(t.organization_id,t.room_id);
     const actual=await this.provider.find(name);
-    if(!actual||actual.name!==name||actual.maxParticipants!==ROOM_CAPACITY){
+    if(!actual||actual.name!==name||actual.maxParticipants!==(this.provider.maxParticipants??ROOM_CAPACITY)){
      // No verified active SFU room to resume. Retire it; never recreate an already-active identity.
      await tx.query("UPDATE rooms SET status='ending',updated_at=clock_timestamp() WHERE organization_id=$1 AND room_id=$2",[t.organization_id,t.room_id]);return true;
     }
@@ -133,7 +133,7 @@ export class MediaCoordinator{
     const identities=new Set(allowed.rows.map(a=>participantIdentity(t.organization_id,a.employee_id)));
     const observed=new Set(await this.provider.participants(name));
     const employeeIds=allowed.rows.filter(a=>observed.has(participantIdentity(t.organization_id,a.employee_id))).map(a=>a.employee_id);
-    if(employeeIds.length)await tx.query(`INSERT INTO media_presence(organization_id,room_id,employee_id,first_observed_at,last_observed_at,observation_count)
+    if(employeeIds.length&&this.provider.transport!=="mesh")await tx.query(`INSERT INTO media_presence(organization_id,room_id,employee_id,first_observed_at,last_observed_at,observation_count)
        SELECT $1,$2,employee_id,statement_timestamp(),statement_timestamp(),1 FROM unnest($3::text[]) employee_id
        ON CONFLICT (organization_id,room_id,employee_id) DO UPDATE SET
          last_observed_at=GREATEST(media_presence.last_observed_at,EXCLUDED.last_observed_at),

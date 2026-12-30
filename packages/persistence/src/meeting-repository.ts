@@ -48,8 +48,9 @@ export async function reserveRoomInTransaction(tx: PoolClient, actor: EmployeePr
 }
 
 /** Internal only: actor must be authenticated and organization lock held in this transaction. */
-export async function admitEmployeeInTransaction(tx: PoolClient, actor: EmployeePrincipal, roomId: string, employeeId: string): Promise<MeetingRoom> {
+export async function admitEmployeeInTransaction(tx: PoolClient, actor: EmployeePrincipal, roomId: string, employeeId: string, capacity = 13): Promise<MeetingRoom> {
   validateId(roomId); validateId(employeeId);
+  if(!Number.isInteger(capacity)||capacity<2||capacity>13) reject("INVALID_REQUEST");
       hostOnly(actor);
       const room = await readRoom(tx, actor.organizationId, roomId);
       hostOnly(actor, room);
@@ -64,9 +65,9 @@ export async function admitEmployeeInTransaction(tx: PoolClient, actor: Employee
       // Existing participants are not re-admitted; the host must stop the policy before admission.
       const policy=await tx.query("SELECT 1 FROM meeting_recording_policy WHERE organization_id=$1 AND room_id=$2",[actor.organizationId,roomId]);
       if(policy.rowCount)reject("RECORDING_POLICY_ACTIVE");
-      const seat = await tx.query<{ seat: number }>(`SELECT n::int AS seat FROM generate_series(2,13) n WHERE NOT EXISTS(
+      const seat = await tx.query<{ seat: number }>(`SELECT n::int AS seat FROM generate_series(2,$3::int) n WHERE NOT EXISTS(
         SELECT 1 FROM participants WHERE organization_id=$1 AND room_id=$2 AND seat_no=n
-      ) ORDER BY n LIMIT 1`, [actor.organizationId, roomId]);
+      ) ORDER BY n LIMIT 1`, [actor.organizationId, roomId, capacity]);
       const available = seat.rows[0];
       if (!available) reject("PARTICIPANT_CAPACITY_REACHED");
       await tx.query("INSERT INTO participants (organization_id,room_id,employee_id,seat_no,role) VALUES ($1,$2,$3,$4,'employee')",

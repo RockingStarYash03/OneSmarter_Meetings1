@@ -32,7 +32,7 @@ try{
  const cookie=(await host.ctx.cookies()).find(c=>c.name==="__Host-onesmarter_session");assert.ok(cookie?.httpOnly&&cookie.secure&&cookie.sameSite==="Strict");
  console.log("PASS: authenticated desktop workspace and secure cookie");
  await host.p.getByRole("button",{name:"View meeting details",exact:true}).click();
- await host.p.getByRole("heading",{name:"Product & engineering sync",exact:true}).waitFor();
+ await host.p.getByRole("dialog",{name:"Meeting details"}).getByRole("heading",{name:"Product & engineering sync",exact:true}).waitFor();
  await host.p.getByRole("button",{name:"Close dialog"}).click();
  console.log("PASS: dashboard next-meeting card opens actual occurrence details");
 

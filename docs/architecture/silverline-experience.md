@@ -29,4 +29,4 @@ Browser tests with fake devices and simulated provider failure verify interactio
 
 ## Verification
 
-Run `npm run check`, `npm run test:browser` and `npm run test:browser:collaboration` on a supported development host. The browser suite requires Chromium. For real media testing follow the documented local LiveKit setup and then run `npm run test:browser:media`; a successful browser fixture is not a substitute.
+Run `npm run check`, `npm run test:browser` `npm run test:browser:collaboration` and `npm run test:browser:layout` on a supported development host. The browser suite requires Chromium. For real media testing follow the documented local LiveKit setup and then run `npm run test:browser:media`; a successful browser fixture is not a substitute.

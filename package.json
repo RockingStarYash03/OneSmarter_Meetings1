@@ -18,7 +18,8 @@
     "demo:local": "node scripts/demo-local.mjs",
     "test:browser": "node tests/browser.e2e.mjs",
     "test:browser:media": "node tests/browser.media.e2e.mjs",
-    "test:browser:collaboration": "node tests/browser.collaboration-fixture.e2e.mjs"
+    "test:browser:collaboration": "node tests/browser.collaboration-fixture.e2e.mjs",
+    "test:browser:layout": "node tests/browser.silverline-layout.e2e.mjs"
   },
   "devDependencies": {
     "@types/express": "5.0.6",

@@ -1,0 +1,9 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import type { Meeting } from "../../api";
+import { calendarDays, dayKey, fullDate, monthBounds, shiftMonth, zone } from "../../dates";
+
+export function Calendar({month,setMonth,selected,onSelect,meetings,compact=false}:{month:string;setMonth:(m:string)=>void;selected:string;onSelect:(x:string)=>void;meetings:Meeting[];compact?:boolean}){
+ const dates=calendarDays(month);const counts=new Map<string,number>();for(const m of meetings){if(m.status!=="cancelled"){const key=dayKey(new Date(m.startsAt));counts.set(key,(counts.get(key)??0)+1);}}
+ const label=new Intl.DateTimeFormat("en-IN",{month:"long",year:"numeric",timeZone:zone}).format(monthBounds(month).from);
+ return <div className={compact?"calendar compact":"calendar"}><div className="calendar-head"><h3>{label}</h3><div className="row"><button className="icon-button" aria-label="Previous month" onClick={()=>setMonth(shiftMonth(month,-1))}><ChevronLeft size={18}/></button><button className="icon-button" aria-label="Next month" onClick={()=>setMonth(shiftMonth(month,1))}><ChevronRight size={18}/></button></div></div><div className="calendar-grid">{["M","T","W","T","F","S","S"].map((d,i)=><div className="weekday" key={i}>{d}</div>)}{dates.map(d=><button key={d.key} aria-label={fullDate(d.date)+(counts.has(d.key)?", "+counts.get(d.key)+" meetings":"")} aria-pressed={selected===d.key} className={"date-cell "+(!d.inside?"outside ":"")+(selected===d.key?"selected ":"")+(d.key===dayKey(new Date())?"today ":"")} onClick={()=>onSelect(d.key)}><span>{+d.key.slice(-2)}</span>{counts.has(d.key)&&<i/>}</button>)}</div><div className="calendar-legend"><span><i/>Scheduled</span><button className="link" onClick={()=>{const k=dayKey(new Date());setMonth(k.slice(0,7));onSelect(k);}}>Today</button></div></div>
+}

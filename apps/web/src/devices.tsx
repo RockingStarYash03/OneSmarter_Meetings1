@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from "react";
 import {Camera,CameraOff,Mic,MicOff,MonitorUp,Volume2,ShieldCheck,CheckCircle2,Headphones,Video} from "lucide-react";
-import {Notice} from "./components";
+import {Notice} from "./ui/primitives";
 import {errorMessage} from "./api";
 
 export function DeviceCheck(){

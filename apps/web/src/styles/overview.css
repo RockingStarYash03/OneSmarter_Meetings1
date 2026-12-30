@@ -1,0 +1,136 @@
+.metrics {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:16px;
+  margin:20px 0
+}
+.panel {
+  background:white;
+  border:1px solid var(--border);
+  box-shadow:var(--shadow);
+  border-radius:var(--radius-lg);
+  padding:22px;
+  min-width:0
+}
+.metric {
+  display:flex;
+  align-items:center;
+  gap:15px;
+  padding:20px;
+  min-height:110px
+}
+.metric-icon,.meeting-icon,.device-icon,.quick-icon {
+  display:grid;
+  place-items:center;
+  flex-shrink:0;
+  border-radius:var(--radius-md);
+  width:47px;
+  height:47px;
+  background:#f8ebed;
+  color:#ad293a
+}
+.metric-icon.blue {
+  background:#eaf0fa;
+  color:#4c6c9c
+}
+.metric-icon.green {
+  background:#e7f4ed;
+  color:#25754f
+}
+.metric p {
+  font-size:12px;
+  color:#657389;
+  font-weight:650
+}
+.metric strong {
+  display:block;
+  font-size:33px;
+  line-height:1.2;
+  letter-spacing:-1px;
+  margin:2px 0;
+  font-variant-numeric:tabular-nums
+}
+.metric small {
+  font-size:10px;
+  color:var(--secondary)
+}
+.dashboard-grid {
+  display:grid;
+  grid-template-columns:minmax(0,1.65fr) minmax(286px,1fr);
+  gap:18px;
+  align-items:start
+}
+.section-title {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:18px
+}
+.section-title>svg {
+  color:#748297
+}
+.section-title p {
+  font-size:12px;
+  color:#728094;
+  margin-top:3px
+}
+
+/* The overview is an operational workspace, not a marketing banner. */
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(260px, .9fr);
+  align-items: center;
+  gap: 26px;
+  min-height: 292px;
+  padding: 32px;
+  border-radius: 21px;
+  background:
+  radial-gradient(ellipse at 100% 15%, #7e3448 0%, transparent 55%),
+  radial-gradient(ellipse at 8% 132%, #4c2437 0%, transparent 50%),
+  linear-gradient(115deg, #202c3b, #273448 65%, #402c3c);
+  color: #fff;
+  box-shadow: 0 14px 28px #1b28391a;
+}
+.hero-copy { min-width: 0; }
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 8px; color: #f9ced3;
+  font-size: 11px; letter-spacing: 1.3px; font-weight: 700; margin-bottom: 16px;
+}
+.hero h2 { font-size: clamp(36px, 3.4vw, 48px); font-weight: 760; letter-spacing: -1.9px; line-height: 1.06; margin: 0 0 14px; }
+.hero-copy > p { max-width: 390px; color: #e0e4ed; font-size: 14px; margin-bottom: 24px; }
+.hero-button { background: #fff; color: var(--brand-dark); border-color: #fff; }
+.hero-button:hover { background: #fce8ea; }
+.hero-secondary { background: #ffffff12; color: #fff; border-color: #ffffff45; }
+.hero-secondary:hover { background: #ffffff22; }
+.hero :focus-visible { outline-color: #fff; }
+.hero-next {
+  background: #fefeff;
+  color: var(--ink);
+  min-width: 0;
+  padding: 22px;
+  min-height: 218px;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 12px 30px #0c172631;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 11px;
+}
+.hero-next :focus-visible { outline-color: var(--focus); }
+.hero-next-top { display: flex; align-items: center; gap: 11px; }
+.hero-next-icon { width: 42px; height: 42px; border-radius: var(--radius-sm); color: var(--brand); background: var(--brand-soft); display: grid; place-items: center; flex: none; }
+.hero-next-label { font-size: 12px; color: var(--secondary); font-weight: 700; }
+.hero-next h3 { font-size: 20px; line-height: 1.25; letter-spacing: -.4px; overflow-wrap: anywhere; }
+.hero-next-date { display: flex; align-items: center; gap: 9px; color: var(--secondary); font-size: 13px; }
+.hero-next > p { color: var(--secondary); }
+.hero-next-empty { margin-block: auto; }
+.hero-detail { margin-top: auto; padding: 10px 13px; width: 100%; color: var(--brand-dark); background: var(--brand-soft); justify-content: space-between; }
+.hero-detail:hover { background: #f6dce1; }
+.tools-panel { grid-column: 1 / -1; }
+@media (max-width: 1100px) { .hero { padding: 25px; gap: 19px; } .hero-next { padding: 18px; } }
+@media (max-width: 720px) {
+  .hero { grid-template-columns: 1fr; padding: 22px; gap: 20px; }
+  .hero h2 { font-size: 35px; letter-spacing: -1.3px; }
+  .hero-copy > p { font-size: 13px; margin-bottom: 18px; }
+  .hero .button { white-space: normal; font-size: 12px; }
+  .hero-next { min-height: 0; padding: 18px; }
+}

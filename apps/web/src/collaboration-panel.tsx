@@ -6,7 +6,7 @@ import type {ReactionEmoji} from "./api";
 import type {Collaboration} from "./use-collaboration";
 import {allConsented} from "./use-meeting-recording";
 import type {MeetingRecording} from "./use-meeting-recording";
-import {Notice} from "./components";
+import {Notice} from "./ui/primitives";
 import "./collaboration-panel.css";
 
 export type SidePanel="people"|"chat"|"recording";

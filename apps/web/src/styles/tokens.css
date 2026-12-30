@@ -1,0 +1,35 @@
+/* Public design roles are kept in sync with packages/ui/src/silverline.ts. */
+:root {
+  color-scheme: light;
+  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  font-synthesis: none;
+  font-size: 14px;
+  line-height: 1.5;
+  --canvas: #F2F4F8;
+  --surface: #FFFFFF;
+  --ink: #202C3B;
+  --secondary: #46566B;
+  --muted: #596A80;
+  --brand: #B91C2C;
+  --brand-dark: #981726;
+  --brand-soft: #FAEDEF;
+  --on-brand: #FFFFFF;
+  --focus: #B91C2C;
+  --success-text: #116642;
+  --success-surface: #E8F5EE;
+  --warning-text: #805500;
+  --warning-surface: #FFF3D6;
+  --danger-text: #B91C2C;
+  --danger-surface: #FCE8EA;
+  --border: #E1E5EC;
+  --border-strong: #C7CFDA;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --shadow: 0 2px 3px #15273A04, 0 9px 28px #15273A06;
+  --shadow-raised: 0 20px 65px #18283D18, 0 3px 8px #18283D07;
+  --room-stage: #192434;
+  --room-tile: #27364A;
+  color: var(--ink);
+  background: var(--canvas);
+}
